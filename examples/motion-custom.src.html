@@ -1,0 +1,76 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전용 그림 장면 예시</title>
+<style>/*DM-BASE-CSS*/
+/*DM-CSS*/
+:root{--bg-primary:#0b0f16;--text-primary:#eef2f8;--text-secondary:#8b98ad;--accent:#5b9dff;--font-body:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",-apple-system,sans-serif}
+html.theme-paper{--bg-primary:#f3f1ea;--text-primary:#23211d;--text-secondary:#6e6a60;--accent:#c9772c;--dm-on:#fff}
+</style></head><body><div class="deck-viewport"><div class="deck-stage">
+<section class="slide active" data-motion="retry"><script type="application/json">{"kicker":"전용 그림 장면","title":"1초 장애가 전체 장애로",
+"base":100,"limit":120,
+"beats":[{"title":"평소 부하","cap":"초당 100건, 한도 안쪽","em":"안쪽"},
+{"title":"1초 장애가 전체 장애로","cap":"실패한 요청이 재시도로 돌아와 두 배씩 쌓임","em":"두 배씩"},
+{"title":"재시도 조건을 바꾸면","cap":"간격을 늘리고 횟수를 제한하면 한도 안으로 돌아옴","em":"한도 안"}]}</script></section>
+</div></div>
+<script>/*DM-BOOT*/</script><script>/*DM-JS*/</script>
+<script>
+/* 전용 그림 장면. 장면 종류(morph, flow 등)에 없는 그림을 이 장 하나를 위해 그린다.
+   지킬 것: draw(t)는 t만 보고 그린다. 숫자는 적어 넣지 않고 아래 모의 실험처럼 계산한다.
+   색은 테마 변수에서 읽는다(빛 번짐, 그라디언트 없음). 제목은 Head, 자막은 화면 아래 가운데 한 줄. */
+DeckMotion.register('retry',(slide,data,kit)=>{
+  const {seg,eo,eio,lerp,Head,starts}=DeckMotion.kit;
+  const beats=[3.2,8.4,7.4],st=starts(beats),head=Head(kit,data,st);
+  const cv=document.createElement('canvas');cv.className='dm-canvas';cv.width=1920;cv.height=1080;slide.insertBefore(cv,kit.svg);const c=cv.getContext('2d');
+  const BASE=data.base,LIMIT=data.limit,FIRST=-3,LAST=14;
+  // A: 실패 1건을 클라이언트와 게이트웨이가 각각 다음 초에 다시 보냄
+  const A={};{let f=0;for(let s=FIRST;s<=6;s++){const load=BASE+2*f,served=s===0?0:Math.min(LIMIT,load);f=load-served;A[s]=load}}
+  // B: 클라이언트만 1, 2, 4초 간격으로 최대 3번 다시 보냄
+  const B={};{const due={};for(let s=FIRST;s<=LAST;s++){const g=[[BASE,0],...(due[s]||[])],load=g.reduce((a,x)=>a+x[0],0),served=s===0?0:Math.min(LIMIT,load),f=(load-served)/load;
+    for(const [n,a] of g)if(a<3&&n*f>1e-9)(due[s+2**a]||(due[s+2**a]=[])).push([n*f,a+1]);B[s]=load}}
+  const PEAK_B=Math.max(...Object.values(B));
+  const L=170,R=1800,T=330,BT=880,SLOT=(R-L)/(LAST-FIRST+1),SX=s=>L+(s-FIRST+.5)*SLOT;
+  const aStart=s=>s<0?.5+(s-FIRST)*.25:s===0?st[1]+.3:st[1]+1.5+(s-1)*1.05,bStart=s=>st[2]+1.5+(s-1)*.32;
+  const caps=data.beats.map(b=>b.cap||''),ems=data.beats.map(b=>b.em||'');
+  const num=kit.text('',R,200,{size:104,weight:800,anchor:'end',cls:'dm-title'}),numL=kit.text('초당 요청',R,100,{size:28,tone:'mut',anchor:'end'});
+  const cond=kit.text('',L+8,T-24,{size:26,tone:'mut'});
+  const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,Math.max(0,h),Math.min(r,Math.max(0,h)/2))};
+  return{beats,draw(t){head.draw(t);
+    const cs=getComputedStyle(slide),col=n=>cs.getPropertyValue('--dm-'+n).trim(),fg=col('fg')||'#eef2f8',mut=col('mut')||'#8b98ad',dim=col('dim')||'#3a4459',ac=col('accent')||'#5b9dff',warn=col('warn')||'#ff6b5e',font=cs.getPropertyValue('--dm-font')||'sans-serif';
+    c.clearRect(0,0,1920,1080);
+    const pB=eio(seg(t,st[2],st[2]+1.3));
+    const av={};let amax=0,cur=BASE;for(let s=FIRST;s<=6;s++){const g=eo(seg(t,aStart(s),aStart(s)+.6));av[s]=g;if(g>0){amax=Math.max(amax,A[s]*g);if(s>=0)cur=lerp(A[s-1]??BASE,A[s],g)}}
+    const bv={};let bcur=null;for(let s=1;s<=LAST;s++){const g=eo(seg(t,bStart(s),bStart(s)+.45));bv[s]=g;if(g>0)bcur=lerp(s===1?A[0]:B[s-1],B[s],g)}
+    const ymax=lerp(Math.max(165,amax*1.2),PEAK_B*1.35,pB),Y=v=>BT-v/ymax*(BT-T);
+    // 좌표
+    c.strokeStyle=dim;c.lineWidth=2;c.beginPath();c.moveTo(L,BT);c.lineTo(L+(R-L)*eo(seg(t,.1,1)),BT);c.stroke();
+    c.save();c.beginPath();c.rect(L-40,T-8,R-L+80,BT-T+8);c.clip();
+    const bw=SLOT*.62;
+    for(let s=FIRST;s<=6;s++){const g=av[s];if(g<=0)continue;const x=SX(s)-bw/2,tot=A[s]*g,nb=Math.min(BASE,tot);c.globalAlpha=lerp(1,.2,pB);
+      if(tot>nb){rr(x,Y(tot),bw,Y(nb)-Y(tot)+6,8);c.fillStyle=warn;c.fill()}
+      rr(x,Y(nb),bw,BT-Y(nb),8);c.fillStyle=s===0?warn:mut;c.fill();
+      if(s>=0&&pB<.5){c.globalAlpha=g*(1-pB*2);c.font=`700 26px ${font}`;c.textAlign='center';c.fillStyle=fg;c.fillText(Math.round(tot).toLocaleString('en-US'),SX(s),Math.max(T+30,Y(tot)-14))}}
+    const bw2=SLOT*.44;
+    for(let s=1;s<=LAST;s++){const g=bv[s];if(g<=0)continue;const x=SX(s)-bw2/2,tot=B[s]*g,nb=Math.min(BASE,tot);c.globalAlpha=1;
+      if(tot>nb){rr(x,Y(tot),bw2,Y(nb)-Y(tot)+6,7);c.fillStyle=ac;c.fill()}
+      rr(x,Y(nb),bw2,BT-Y(nb),7);c.fillStyle=mut;c.fill()}
+    c.globalAlpha=1;
+    // 처리 한도 선: 장애 구간에서 0으로 내려갔다 돌아옴
+    const la=eo(seg(t,.9,1.9)),dip=eo(seg(t,st[1]+.3,st[1]+.7));
+    if(la>0){const yl=Y(LIMIT),x0=SX(0)-SLOT/2,x1=SX(0)+SLOT/2,yd=lerp(yl,BT,dip),end=L+(R-L)*la;c.setLineDash([14,10]);c.strokeStyle=fg;c.lineWidth=3;c.beginPath();
+      c.moveTo(L,yl);c.lineTo(Math.min(end,x0),yl);if(end>x0){c.lineTo(x0,yd);c.lineTo(Math.min(end,x1),yd)}if(end>x1){c.lineTo(x1,yl);c.lineTo(end,yl)}c.stroke();c.setLineDash([])}
+    c.restore();
+    c.font=`600 26px ${font}`;c.textAlign='right';c.fillStyle=fg;c.globalAlpha=la;c.fillText('처리 한도 '+LIMIT+'건',R,Math.max(T+24,Y(LIMIT)-16));
+    c.textAlign='center';c.fillStyle=warn;c.globalAlpha=dip;c.fillText('장애 1초',SX(0),BT+42);
+    c.fillStyle=mut;c.globalAlpha=seg(t,.6,1.2);for(const s of [5,10])c.fillText('+'+s+'초',SX(s),BT+42);
+    // 자막: 비트마다 한 줄, 한 단어 강조
+    for(let i=0;i<beats.length;i++){const a=st[i],b=a+beats[i],last=i===beats.length-1;if(t<a||(!last&&t>b))continue;
+      const k=eo(seg(t,a+.1,a+.55));c.globalAlpha=k;c.font=`700 40px ${font}`;c.textAlign='left';
+      const s=caps[i],e=ems[i],p=e?s.indexOf(e):-1,parts=p<0?[[s,0]]:[[s.slice(0,p),0],[e,1],[s.slice(p+e.length),0]];
+      let x=960-c.measureText(s).width/2;for(const [w,on] of parts){c.fillStyle=on?ac:fg;c.fillText(w,x,1008+(1-k)*18);x+=c.measureText(w).width}}
+    c.globalAlpha=1;
+    const shown=bcur??cur;num.set(Math.round(shown).toLocaleString('en-US'));num.tone(shown>LIMIT+.5?(bcur!=null?'accent':'warn'):'fg');num.show(seg(t,.3,.9));numL.show(seg(t,.3,.9));
+    cond.set(pB>.5?'조건: 클라이언트만 1, 2, 4초 간격으로 최대 3번 다시 보냄':'조건: 실패 1건을 클라이언트와 게이트웨이가 각각 바로 다시 보냄');
+    cond.show(pB>.5?(pB-.5)*2:seg(t,st[1]+1.2,st[1]+1.9)*(1-pB*2));
+  }};
+});
+DeckMotion.init({look:"mg"});
+</script>
+</body></html>
