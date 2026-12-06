@@ -345,7 +345,7 @@ html.dm-capture .deck-nav { display: none; }
          var sct = (m.section || '').trim(); if (!sct || k <= from) return;
          var key = (sct.match(/^(\d+)/) || [])[1] || sct, g = groups[groups.length - 1];
          if (g && g.k2 === key) { g.last = k; return; }
-         groups.push({ key: /^\d+$/.test(key) ? key : '', name: sct.replace(/^\d+\s*/, ''), first: k, last: k, k2: key });
+         groups.push({ key: /^\d+$/.test(key) ? key : '', name: sct.replace(/^\d+\s{0,}/, ''), first: k, last: k, k2: key });
        });
        Array.prototype.forEach.call(holders, function (h) {
          h.innerHTML = groups.map(function (g) {
