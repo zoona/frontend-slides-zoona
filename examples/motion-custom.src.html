@@ -9,6 +9,11 @@ html.theme-paper{--bg-primary:#f3f1ea;--text-primary:#23211d;--text-secondary:#6
 "beats":[{"title":"평소 부하","cap":"초당 100건, 한도 안쪽","em":"안쪽"},
 {"title":"1초 장애가 전체 장애로","cap":"실패한 요청이 재시도로 돌아와 두 배씩 쌓임","em":"두 배씩"},
 {"title":"재시도 조건을 바꾸면","cap":"간격을 늘리고 횟수를 제한하면 한도 안으로 돌아옴","em":"한도 안"}]}</script></section>
+<section class="slide" data-motion="layers"><script type="application/json">{"kicker":"전용 그림 장면, 3D","title":"층을 지나며 바뀌는 값",
+"points":[[0.3,-0.2],[0.5,0.42]],
+"beats":[{"title":"칸이 쌓인 층","cap":"맨 아래 판의 색은 모델이 내린 판정","em":"판정"},
+{"title":"점 하나를 넣으면","cap":"점 하나가 층을 지나며 칸을 켠다","em":"칸을 켠다"},
+{"title":"다른 점을 넣으면","cap":"가중치는 그대로, 입력이 경로를 바꾼다","em":"경로"}]}</script></section>
 </div></div>
 <script>/*DM-BOOT*/</script><script>/*DM-JS*/</script>
 <script>
@@ -69,6 +74,71 @@ DeckMotion.register('retry',(slide,data,kit)=>{
     const shown=bcur??cur;num.set(Math.round(shown).toLocaleString('en-US'));num.tone(shown>LIMIT+.5?(bcur!=null?'accent':'warn'):'fg');num.show(seg(t,.3,.9));numL.show(seg(t,.3,.9));
     cond.set(pB>.5?'조건: 클라이언트만 1, 2, 4초 간격으로 최대 3번 다시 보냄':'조건: 실패 1건을 클라이언트와 게이트웨이가 각각 바로 다시 보냄');
     cond.show(pB>.5?(pB-.5)*2:seg(t,st[1]+1.2,st[1]+1.9)*(1-pB*2));
+  }};
+});
+
+/* 3D 전용 그림 장면. 라이브러리 없이 원근 투영을 직접 계산해 캔버스에 그린다.
+   판처럼 평평한 도형을 쌓고 카메라가 위에서 내려다보며 도는 구도에 맞다(아래 판부터 그리면 가림 순서가 맞음).
+   칸 밝기, 연결선, 확률은 이 안에서 학습시킨 작은 신경망(2-16-16-16-1)의 값이다. */
+DeckMotion.register('layers',(slide,data,kit)=>{
+  const {seg,eo,eio,lerp,Head,starts}=DeckMotion.kit;
+  const beats=[5.2,6.4,6.8],st=starts(beats),head=Head(kit,data,st);
+  const cv=document.createElement('canvas');cv.className='dm-canvas';cv.width=1920;cv.height=1080;slide.insertBefore(cv,kit.svg);const c=cv.getContext('2d');
+  // 시드 고정 난수와 학습: 점이 원(반지름 0.6) 안쪽인지 맞히기
+  let sd=11;const R=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let x=Math.imul(sd^sd>>>15,1|sd);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+  const gauss=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R());
+  const SZ=[2,16,16,16,1],NL=4,Wt=[],Bs=[],vW=[],vB=[];
+  for(let l=0;l<NL;l++){const n=SZ[l+1],m=SZ[l];Wt.push(Float64Array.from({length:n*m},()=>gauss()*Math.sqrt(2/m)));Bs.push(new Float64Array(n));vW.push(new Float64Array(n*m));vB.push(new Float64Array(n))}
+  const DATA=Array.from({length:260},()=>{const x=R()*2-1,y=R()*2-1;return[x,y,Math.hypot(x,y)<.6?1:0]});
+  const fwd=(x,y)=>{const A=[Float64Array.of(x,y)];for(let l=0;l<NL;l++){const n=SZ[l+1],m=SZ[l],a=A[l],o=new Float64Array(n);
+    for(let j=0;j<n;j++){let s=Bs[l][j];for(let i=0;i<m;i++)s+=Wt[l][j*m+i]*a[i];o[j]=l<NL-1?Math.max(0,s):1/(1+Math.exp(-s))}A.push(o)}return A};
+  for(let ep=0;ep<900;ep++){const gW=Wt.map(w=>new Float64Array(w.length)),gB=Bs.map(b=>new Float64Array(b.length));
+    for(const [x,y,lab] of DATA){const A=fwd(x,y);let d=Float64Array.of(A[NL][0]-lab);
+      for(let l=NL-1;l>=0;l--){const n=SZ[l+1],m=SZ[l],a=A[l],nd=new Float64Array(m);
+        for(let j=0;j<n;j++){gB[l][j]+=d[j];for(let i=0;i<m;i++){gW[l][j*m+i]+=d[j]*a[i];nd[i]+=d[j]*Wt[l][j*m+i]}}
+        if(l>0)for(let i=0;i<m;i++)if(a[i]<=0)nd[i]=0;d=nd}}
+    for(let l=0;l<NL;l++){for(let k=0;k<Wt[l].length;k++){vW[l][k]=.9*vW[l][k]-.06*gW[l][k]/DATA.length;Wt[l][k]+=vW[l][k]}for(let k=0;k<Bs[l].length;k++){vB[l][k]=.9*vB[l][k]-.06*gB[l][k]/DATA.length;Bs[l][k]+=vB[l][k]}}}
+  const ACC=Math.round(DATA.filter(([x,y,lab])=>(fwd(x,y)[NL][0]>.5?1:0)===lab).length/DATA.length*100);
+  const PTS=data.points,RUN=PTS.map(p=>fwd(p[0],p[1])),PCT=RUN.map(r=>Math.round(r[NL][0]*100));
+  const LMAX=[1,2,3].map(l=>Math.max(...RUN[0][l],...RUN[1][l],1e-6));
+  const LINKS=RUN.map(r=>[0,1,2,3].map(l=>{const n=SZ[l+1],m=SZ[l],arr=[];
+    for(let j=0;j<n;j++){if(l<NL-1&&r[l+1][j]<=0)continue;for(let i=0;i<m;i++){const v=Wt[l][j*m+i]*r[l][i];if(v>0)arr.push([i,j,v])}}
+    arr.sort((a,b)=>b[2]-a[2]);const top=arr.slice(0,l===0?10:16),mx=top.length?top[0][2]:1;return top.map(([i,j,v])=>[i,j,v/mx])}));
+  const GN=20,HEAT=[];for(let a=0;a<GN;a++)for(let b=0;b<GN;b++)HEAT.push(fwd(-1+(a+.5)*2/GN,-1+(b+.5)*2/GN)[NL][0]);
+  // 투영: 판 중심이 원점, y가 위쪽
+  const S=380,CX=960,CY=545,DIST=1900;let YAW=0,PITCH=.5,YMID=0;
+  const proj=(x,y,z)=>{const xr=x*Math.cos(YAW)-z*Math.sin(YAW),zr=x*Math.sin(YAW)+z*Math.cos(YAW),yy=y-YMID,dp=zr*Math.cos(PITCH)-yy*Math.sin(PITCH),k=DIST/(DIST+dp);return[CX+xr*k,CY+(-yy*Math.cos(PITCH)-zr*Math.sin(PITCH))*k,k]};
+  const quad=(x0,z0,x1,z1,y)=>{const a=proj(x0,y,z0),b=proj(x1,y,z0),d=proj(x1,y,z1),e=proj(x0,y,z1);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(d[0],d[1]);c.lineTo(e[0],e[1]);c.closePath()};
+  const cell=i=>[(-1.5+i%4)*S/4,(-1.5+Math.floor(i/4))*S/4],dpos=p=>[p[0]*S/2,-p[1]*S/2];
+  const lit=(k,l)=>st[k+1]+.9+l*1.15,passOn=(k,t)=>k===0?1-seg(t,st[2],st[2]+.5):1;
+  const caps=data.beats.map(b=>b.cap||''),ems=data.beats.map(b=>b.em||'');
+  const num=kit.text('',1800,200,{size:104,weight:800,anchor:'end',cls:'dm-title'}),numL=kit.text('원 안쪽일 확률',1800,100,{size:28,tone:'mut',anchor:'end'});
+  const note=kit.text(`학습한 점 ${DATA.length}개 중 ${ACC}%를 맞히는 모델`,110,214,{size:26,tone:'mut'});
+  const names=['입력 (x, y)','1층','2층','3층'];
+  return{beats,draw(t){head.draw(t);
+    const cs=getComputedStyle(slide),col=n=>cs.getPropertyValue('--dm-'+n).trim(),fg=col('fg')||'#eef2f8',mut=col('mut')||'#8b98ad',dim=col('dim')||'#3a4459',card=col('card')||col('bg')||'#fff',ac=col('accent')||'#5b9dff',warn=col('warn')||'#ff6b5e',font=cs.getPropertyValue('--dm-font')||'sans-serif';
+    c.clearRect(0,0,1920,1080);const tone=k=>k?warn:ac;
+    YAW=-.62+.042*t;PITCH=.5;const GAP=lerp(118,160,eio(seg(t,st[1],st[1]+1.2)));YMID=1.7*GAP;const yOf=i=>i*GAP;
+    const mv=eio(seg(t,st[2]+.1,st[2]+1.2)),pd=[lerp(PTS[0][0],PTS[1][0],mv),lerp(PTS[0][1],PTS[1][1],mv)],pp=dpos(pd);
+    const links=l=>{for(let k=0;k<2;k++){const on=passOn(k,t);if(on<=0||t<lit(k,l)-.7)continue;const tt=t-(lit(k,l)-.7),grow=eo(Math.min(1,tt/.7)),a=Math.min(1,tt/.3)*(1-.6*seg(tt,1.2,2.2))*on;
+      for(const [i,j,w] of LINKS[k][l]){const f=l===0?[...dpos(PTS[k]),yOf(0)]:[...cell(i),yOf(l)],to=l===3?[0,0,yOf(4)]:[...cell(j),yOf(l+1)];
+        const p0=proj(f[0],f[2]+4,f[1]),p1=proj(lerp(f[0],to[0],grow),lerp(f[2],to[2],grow),lerp(f[1],to[1],grow));c.globalAlpha=a*(.3+.6*w);c.strokeStyle=tone(k);c.lineWidth=1.5+2.5*w;c.beginPath();c.moveTo(p0[0],p0[1]);c.lineTo(p1[0],p1[1]);c.stroke()}}c.globalAlpha=1};
+    for(let i=0;i<4;i++){const ent=seg(t,.5+i*.4,1.3+i*.4);if(ent<=0)continue;const y=yOf(i)+(1-eo(ent))*420,a=Math.min(1,ent*1.8),h=S/2;
+      c.globalAlpha=a*.88;quad(-h,-h,h,h,y);c.fillStyle=card;c.fill();c.globalAlpha=a;c.strokeStyle=mut;c.lineWidth=2;c.stroke();
+      if(i===0){const ha=eo(seg(t,2.2,3.8)),cw=S/GN;
+        if(ha>0)for(let n=0;n<HEAT.length;n++){const ax=Math.floor(n/GN),bz=n%GN,p=HEAT[n],d=Math.hypot(ax-GN/2,bz-GN/2)/GN,a2=eo(Math.max(0,Math.min(1,ha*1.6-d)));if(a2<=0)continue;
+          c.globalAlpha=a*a2*(p>.5?.12+.6*Math.abs(p-.5)*2:.22);c.fillStyle=p>.5?ac:mut;const x0=-h+ax*cw,zc=-(-1+(bz+.5)*2/GN)*h;quad(x0+1.5,zc-cw/2+1.5,x0+cw-1.5,zc+cw/2-1.5,y+1);c.fill()}
+        const pa=eo(seg(t,st[1],st[1]+.6));if(pa>0){const p=proj(pp[0],y+6,pp[1]);c.globalAlpha=pa;c.fillStyle=card;c.strokeStyle=tone(mv>.5?1:0);c.lineWidth=6;c.beginPath();c.arc(p[0],p[1],13*p[2],0,6.2832);c.fill();c.stroke()}
+      }else{const cw=S/4;for(let n=0;n<16;n++){const [cx,cz]=cell(n);c.globalAlpha=a*.5;quad(cx-cw/2+8,cz-cw/2+8,cx+cw/2-8,cz+cw/2-8,y+1);c.strokeStyle=dim;c.lineWidth=1;c.stroke();
+          for(let k=0;k<2;k++){const v=RUN[k][i][n]/LMAX[i-1];if(v<=0)continue;const s0=lit(k,i-1)+(n%5)*.04,g=eo(seg(t,s0,s0+.5))*passOn(k,t);if(g<=0)continue;
+            c.globalAlpha=a*g*(.25+.75*v);c.fillStyle=tone(k);quad(cx-cw/2+8,cz-cw/2+8,cx+cw/2-8,cz+cw/2-8,y+8+22*v*g);c.fill()}}}
+      c.globalAlpha=a;const l1=proj(h,y,-h),l2=proj(h,y,h),lp=l1[0]>l2[0]?l1:l2;c.font=`600 24px ${font}`;c.textAlign='left';c.fillStyle=mut;c.fillText(names[i],lp[0]+16,lp[1]+8);
+      c.globalAlpha=1;links(i)}
+    let shown=null,sk=0;for(let k=0;k<2;k++){const g=eo(seg(t,lit(k,3),lit(k,3)+.6))*passOn(k,t);if(g<=0)continue;const p=proj(0,yOf(4),0);c.globalAlpha=g;c.fillStyle=tone(k);c.beginPath();c.arc(p[0],p[1],16*g,0,6.2832);c.fill();shown=Math.round(PCT[k]*eo(seg(t,lit(k,3),lit(k,3)+.8)));sk=k}
+    c.globalAlpha=1;num.set(shown==null?'':shown+'%');num.tone(sk?'warn':'accent');num.show(shown==null?0:1);numL.show(shown==null?0:1);note.show(seg(t,2.4,3.2));
+    for(let i=0;i<beats.length;i++){const a=st[i],b=a+beats[i],last=i===beats.length-1;if(t<a||(!last&&t>b))continue;const k=eo(seg(t,a+.1,a+.55));c.globalAlpha=k;c.font=`700 40px ${font}`;c.textAlign='left';
+      const s=caps[i],e=ems[i],p=e?s.indexOf(e):-1,parts=p<0?[[s,0]]:[[s.slice(0,p),0],[e,1],[s.slice(p+e.length),0]];let x=960-c.measureText(s).width/2;for(const [w,on] of parts){c.fillStyle=on?ac:fg;c.fillText(w,x,1008+(1-k)*18);x+=c.measureText(w).width}}
+    c.globalAlpha=1;
   }};
 });
 DeckMotion.init({look:"mg"});
