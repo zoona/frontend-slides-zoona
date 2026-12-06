@@ -684,6 +684,7 @@ function init(opts){opts=opts||{};
     cur=-1;goStop(Math.max(0,saved),true);const uniq={};out.forEach(o=>uniq[o.stop+o.kind+o.text]=o);return Object.values(uniq)}
 
   if(opts.palette==='deck')root.classList.add('dm-keep');
+  if(opts.palette==='dark'||/[?&]palette=dark\b/.test(location.search))root.classList.add('dm-dark');
   setLook(opts.look==='mg'||/[?&]look=mg\b/.test(location.search));
   AUTO=!!opts.auto||/[?&]auto=1\b/.test(location.search);
   if(global.deckHelp)global.deckHelp.addSection('화면 방식',[['M','모션그래픽 방식 켜고 끄기'],['P','자동 재생 켜고 끄기']]);

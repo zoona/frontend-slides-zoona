@@ -19,7 +19,7 @@ html.theme-paper{--bg-primary:#f3f1ea;--text-primary:#23211d;--text-secondary:#6
 <script>
 /* 전용 그림 장면. 장면 종류(morph, flow 등)에 없는 그림을 이 장 하나를 위해 그린다.
    지킬 것: draw(t)는 t만 보고 그린다. 숫자는 적어 넣지 않고 아래 모의 실험처럼 계산한다.
-   색은 테마 변수에서 읽는다(빛 번짐, 그라디언트 없음). 제목은 Head, 자막은 화면 아래 가운데 한 줄. */
+   색은 테마 변수에서 읽는다. 빛 번짐은 어두운 방식(dm-dark)일 때만 넣는다. 제목은 Head, 자막은 화면 아래 가운데 한 줄. */
 DeckMotion.register('retry',(slide,data,kit)=>{
   const {seg,eo,eio,lerp,Head,starts}=DeckMotion.kit;
   const beats=[3.2,8.4,7.4],st=starts(beats),head=Head(kit,data,st);
@@ -39,7 +39,7 @@ DeckMotion.register('retry',(slide,data,kit)=>{
   const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,Math.max(0,h),Math.min(r,Math.max(0,h)/2))};
   return{beats,draw(t){head.draw(t);
     const cs=getComputedStyle(slide),col=n=>cs.getPropertyValue('--dm-'+n).trim(),fg=col('fg')||'#eef2f8',mut=col('mut')||'#8b98ad',dim=col('dim')||'#3a4459',ac=col('accent')||'#5b9dff',warn=col('warn')||'#ff6b5e',font=cs.getPropertyValue('--dm-font')||'sans-serif';
-    c.clearRect(0,0,1920,1080);
+    c.clearRect(0,0,1920,1080);const glow=(k,b)=>{c.shadowColor=dark?k:'transparent';c.shadowBlur=dark?b:0},dark=document.documentElement.classList.contains('dm-dark');
     const pB=eio(seg(t,st[2],st[2]+1.3));
     const av={};let amax=0,cur=BASE;for(let s=FIRST;s<=6;s++){const g=eo(seg(t,aStart(s),aStart(s)+.6));av[s]=g;if(g>0){amax=Math.max(amax,A[s]*g);if(s>=0)cur=lerp(A[s-1]??BASE,A[s],g)}}
     const bv={};let bcur=null;for(let s=1;s<=LAST;s++){const g=eo(seg(t,bStart(s),bStart(s)+.45));bv[s]=g;if(g>0)bcur=lerp(s===1?A[0]:B[s-1],B[s],g)}
@@ -49,12 +49,12 @@ DeckMotion.register('retry',(slide,data,kit)=>{
     c.save();c.beginPath();c.rect(L-40,T-8,R-L+80,BT-T+8);c.clip();
     const bw=SLOT*.62;
     for(let s=FIRST;s<=6;s++){const g=av[s];if(g<=0)continue;const x=SX(s)-bw/2,tot=A[s]*g,nb=Math.min(BASE,tot);c.globalAlpha=lerp(1,.2,pB);
-      if(tot>nb){rr(x,Y(tot),bw,Y(nb)-Y(tot)+6,8);c.fillStyle=warn;c.fill()}
+      if(tot>nb){glow(warn,20*(1-pB));rr(x,Y(tot),bw,Y(nb)-Y(tot)+6,8);c.fillStyle=warn;c.fill();glow(warn,0)}
       rr(x,Y(nb),bw,BT-Y(nb),8);c.fillStyle=s===0?warn:mut;c.fill();
       if(s>=0&&pB<.5){c.globalAlpha=g*(1-pB*2);c.font=`700 26px ${font}`;c.textAlign='center';c.fillStyle=fg;c.fillText(Math.round(tot).toLocaleString('en-US'),SX(s),Math.max(T+30,Y(tot)-14))}}
     const bw2=SLOT*.44;
     for(let s=1;s<=LAST;s++){const g=bv[s];if(g<=0)continue;const x=SX(s)-bw2/2,tot=B[s]*g,nb=Math.min(BASE,tot);c.globalAlpha=1;
-      if(tot>nb){rr(x,Y(tot),bw2,Y(nb)-Y(tot)+6,7);c.fillStyle=ac;c.fill()}
+      if(tot>nb){glow(ac,16);rr(x,Y(tot),bw2,Y(nb)-Y(tot)+6,7);c.fillStyle=ac;c.fill();glow(ac,0)}
       rr(x,Y(nb),bw2,BT-Y(nb),7);c.fillStyle=mut;c.fill()}
     c.globalAlpha=1;
     // 처리 한도 선: 장애 구간에서 0으로 내려갔다 돌아옴
@@ -117,7 +117,7 @@ DeckMotion.register('layers',(slide,data,kit)=>{
   const names=['입력 (x, y)','1층','2층','3층'];
   return{beats,draw(t){head.draw(t);
     const cs=getComputedStyle(slide),col=n=>cs.getPropertyValue('--dm-'+n).trim(),fg=col('fg')||'#eef2f8',mut=col('mut')||'#8b98ad',dim=col('dim')||'#3a4459',card=col('card')||col('bg')||'#fff',ac=col('accent')||'#5b9dff',warn=col('warn')||'#ff6b5e',font=cs.getPropertyValue('--dm-font')||'sans-serif';
-    c.clearRect(0,0,1920,1080);const tone=k=>k?warn:ac;
+    c.clearRect(0,0,1920,1080);const glow=(k,b)=>{c.shadowColor=dark?k:'transparent';c.shadowBlur=dark?b:0},dark=document.documentElement.classList.contains('dm-dark');const tone=k=>k?warn:ac;
     YAW=-.62+.042*t;PITCH=.5;const GAP=lerp(118,160,eio(seg(t,st[1],st[1]+1.2)));YMID=1.7*GAP;const yOf=i=>i*GAP;
     const mv=eio(seg(t,st[2]+.1,st[2]+1.2)),pd=[lerp(PTS[0][0],PTS[1][0],mv),lerp(PTS[0][1],PTS[1][1],mv)],pp=dpos(pd);
     const links=l=>{for(let k=0;k<2;k++){const on=passOn(k,t);if(on<=0||t<lit(k,l)-.7)continue;const tt=t-(lit(k,l)-.7),grow=eo(Math.min(1,tt/.7)),a=Math.min(1,tt/.3)*(1-.6*seg(tt,1.2,2.2))*on;
@@ -131,10 +131,10 @@ DeckMotion.register('layers',(slide,data,kit)=>{
         const pa=eo(seg(t,st[1],st[1]+.6));if(pa>0){const p=proj(pp[0],y+6,pp[1]);c.globalAlpha=pa;c.fillStyle=card;c.strokeStyle=tone(mv>.5?1:0);c.lineWidth=6;c.beginPath();c.arc(p[0],p[1],13*p[2],0,6.2832);c.fill();c.stroke()}
       }else{const cw=S/4;for(let n=0;n<16;n++){const [cx,cz]=cell(n);c.globalAlpha=a*.5;quad(cx-cw/2+8,cz-cw/2+8,cx+cw/2-8,cz+cw/2-8,y+1);c.strokeStyle=dim;c.lineWidth=1;c.stroke();
           for(let k=0;k<2;k++){const v=RUN[k][i][n]/LMAX[i-1];if(v<=0)continue;const s0=lit(k,i-1)+(n%5)*.04,g=eo(seg(t,s0,s0+.5))*passOn(k,t);if(g<=0)continue;
-            c.globalAlpha=a*g*(.25+.75*v);c.fillStyle=tone(k);quad(cx-cw/2+8,cz-cw/2+8,cx+cw/2-8,cz+cw/2-8,y+8+22*v*g);c.fill()}}}
+            c.globalAlpha=a*g*(.25+.75*v);c.fillStyle=tone(k);glow(tone(k),22*v);quad(cx-cw/2+8,cz-cw/2+8,cx+cw/2-8,cz+cw/2-8,y+8+22*v*g);c.fill();glow(ac,0)}}}
       c.globalAlpha=a;const l1=proj(h,y,-h),l2=proj(h,y,h),lp=l1[0]>l2[0]?l1:l2;c.font=`600 24px ${font}`;c.textAlign='left';c.fillStyle=mut;c.fillText(names[i],lp[0]+16,lp[1]+8);
       c.globalAlpha=1;links(i)}
-    let shown=null,sk=0;for(let k=0;k<2;k++){const g=eo(seg(t,lit(k,3),lit(k,3)+.6))*passOn(k,t);if(g<=0)continue;const p=proj(0,yOf(4),0);c.globalAlpha=g;c.fillStyle=tone(k);c.beginPath();c.arc(p[0],p[1],16*g,0,6.2832);c.fill();shown=Math.round(PCT[k]*eo(seg(t,lit(k,3),lit(k,3)+.8)));sk=k}
+    let shown=null,sk=0;for(let k=0;k<2;k++){const g=eo(seg(t,lit(k,3),lit(k,3)+.6))*passOn(k,t);if(g<=0)continue;const p=proj(0,yOf(4),0);c.globalAlpha=g;c.fillStyle=tone(k);glow(tone(k),30);c.beginPath();c.arc(p[0],p[1],16*g,0,6.2832);c.fill();glow(ac,0);shown=Math.round(PCT[k]*eo(seg(t,lit(k,3),lit(k,3)+.8)));sk=k}
     c.globalAlpha=1;num.set(shown==null?'':shown+'%');num.tone(sk?'warn':'accent');num.show(shown==null?0:1);numL.show(shown==null?0:1);note.show(seg(t,2.4,3.2));
     for(let i=0;i<beats.length;i++){const a=st[i],b=a+beats[i],last=i===beats.length-1;if(t<a||(!last&&t>b))continue;const k=eo(seg(t,a+.1,a+.55));c.globalAlpha=k;c.font=`700 40px ${font}`;c.textAlign='left';
       const s=caps[i],e=ems[i],p=e?s.indexOf(e):-1,parts=p<0?[[s,0]]:[[s.slice(0,p),0],[e,1],[s.slice(p+e.length),0]];let x=960-c.measureText(s).width/2;for(const [w,on] of parts){c.fillStyle=on?ac:fg;c.fillText(w,x,1008+(1-k)*18);x+=c.measureText(w).width}}

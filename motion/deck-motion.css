@@ -44,6 +44,10 @@ html.dm-capture .dm-trans{display:none!important}
 html.dm-mg:not(.dm-keep){--bg-primary:#ECEDF1;--text-primary:#15161C;--text-secondary:#6B6F7B;--accent:#2F45E6;
   --dm-bg:#ECEDF1;--dm-fg:#15161C;--dm-mut:#6B6F7B;--dm-accent:#2F45E6;--dm-on:#fff;--dm-card:#fff;--dm-edge:rgba(20,22,40,.09);
   --dm-warn:#D9662B;--dm-c1:#2F45E6;--dm-c2:#0F9D8C;--dm-c3:#D9862B;--dm-c4:#7A5AE0;--dm-c5:#D4508A}
+/* mg 어두운 방식: DeckMotion.init({look:"mg",palette:"dark"}) 또는 주소 ?palette=dark. 움직임과 바탕 구조는 밝은 방식과 같고 색만 바뀜 */
+html.dm-mg.dm-dark:not(.dm-keep){--bg-primary:#0B1020;--text-primary:#EEF1F7;--text-secondary:#8490A6;--accent:#4FD1C5;
+  --dm-bg:#0B1020;--dm-fg:#EEF1F7;--dm-mut:#8490A6;--dm-accent:#4FD1C5;--dm-on:#06231F;--dm-card:#141B2E;--dm-edge:rgba(255,255,255,.10);
+  --dm-warn:#FF6B5E;--dm-c1:#4FD1C5;--dm-c2:#7C9CFF;--dm-c3:#FFD166;--dm-c4:#B79CFF;--dm-c5:#FF8FB8}
 .dm-back{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;display:none}
 html.dm-mg .dm-back{display:block}
 html.dm-mg .deck-stage{background:var(--dm-bg)}
@@ -51,6 +55,8 @@ html.dm-mg .dm-slide{background:transparent}
 html.dm-mg .slide:not(.dm-slide)>*{background-color:transparent!important}
 html.dm-mg .dm-shadow{filter:drop-shadow(0 14px 16px rgba(20,22,40,.13))}
 html.dm-mg.dm-keep .dm-shadow{filter:drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+html.dm-mg.dm-dark .dm-shadow{filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+html.dm-mg.dm-dark .dm-card{box-shadow:0 22px 44px -22px rgba(0,0,0,.6)}
 html.dm-mg .dm-card{background:var(--dm-card);border:1px solid var(--dm-edge);box-shadow:0 22px 44px -22px rgba(20,22,40,.28)}
 html.dm-mg .dm-flipwrap .dm-card{background:var(--dm-card);border:1px solid var(--dm-edge)}
 html.dm-mg .dm-flipwrap .dm-back{background:var(--dm-accent);border-color:var(--dm-accent)}
