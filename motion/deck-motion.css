@@ -48,8 +48,8 @@ html.dm-mg:not(.dm-keep){--bg-primary:#ECEDF1;--text-primary:#15161C;--text-seco
 html.dm-mg.dm-dark:not(.dm-keep){--bg-primary:#0B1020;--text-primary:#EEF1F7;--text-secondary:#8490A6;--accent:#4FD1C5;
   --dm-bg:#0B1020;--dm-fg:#EEF1F7;--dm-mut:#8490A6;--dm-accent:#4FD1C5;--dm-on:#06231F;--dm-card:#141B2E;--dm-edge:rgba(255,255,255,.10);
   --dm-warn:#FF6B5E;--dm-c1:#4FD1C5;--dm-c2:#7C9CFF;--dm-c3:#FFD166;--dm-c4:#B79CFF;--dm-c5:#FF8FB8}
-.dm-back{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;display:none}
-html.dm-mg .dm-back{display:block}
+canvas.dm-back{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;display:none}
+html.dm-mg canvas.dm-back{display:block}
 html.dm-mg .deck-stage{background:var(--dm-bg)}
 html.dm-mg .dm-slide{background:transparent}
 html.dm-mg .slide:not(.dm-slide)>*{background-color:transparent!important}
