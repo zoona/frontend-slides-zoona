@@ -7,7 +7,7 @@ import { spawn } from "node:child_process"; import { mkdtempSync, writeFileSync,
 const [srcArg,outArg]=process.argv.slice(2); if(!srcArg||!outArg){console.error("사용: node motion-check.mjs <덱.html> <출력 폴더>");process.exit(2)}
 const src=resolve(srcArg),out=resolve(outArg); rmSync(out,{recursive:true,force:true}); mkdirSync(out,{recursive:true});
 const CHROME=process.env.CHROME||"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const PORT=9500+Math.floor(Math.random()*90);
+const PORT=+process.env.MC_PORT||(20000+process.pid%20000); /* 동시에 여러 덱을 검사해도 겹치지 않게 프로세스 번호로 정함. MC_PORT로 지정 가능 */
 const c=spawn(CHROME,["--headless=new",`--remote-debugging-port=${PORT}`,`--user-data-dir=${mkdtempSync(join(tmpdir(),"mc-"))}`,"--no-first-run","--hide-scrollbars","about:blank"],{stdio:"ignore"});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let ws;
 for(let i=0;i<60&&!ws;i++){try{const l=await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();ws=l.find(t=>t.type==="page")?.webSocketDebuggerUrl;}catch{} if(!ws) await sleep(250);}
