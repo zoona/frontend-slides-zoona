@@ -271,6 +271,10 @@ function dots(slide,data,kit){
    비트 set:{id:{상태}}에 처음 나온 요소는 a=1로 나타남. hide:[id]는 사라짐. 비트마다 note 가능. */
 const FXK=['cam','camMove','spot','cap','em','emTone','flash','bg','bgA','bgMove','focus','focusA','retone','cut','move','again','stagger'];
 const fxPick=b=>{const o={};FXK.forEach(k=>{if(b&&b[k]!==undefined)o[k]=b[k]});return o};
+/* 보간되지 않는 속성(글, 색, 글자 위치 등): 앞 값이 있으면 이동 절반에서 바뀜. 앞 값이 없던 속성은 전환이 시작된 뒤(r>0, 요소 지연 _d가 지난 뒤)에 바뀌고 색은 절반에서 바뀜.
+   멈춤 지점 시각은 다음 비트의 시작 시각과 같아서(r=0), 여기서 다음 값을 먼저 주면 앞 비트 화면에 다음 비트의 글자색이 먼저 보임 */
+const COLK=['tone','ltone','cellTone','emTone'];
+const hold=(k,A,Z,p,r)=>p>=.5?Z:A!==undefined?A:r>0&&!COLK.includes(k)?Z:A;
 const NUMK=['x','y','w','h','r','fill','v','a','size','lw','u','p','pr','frac'];
 const EASE={io:x=>eio(x),out:x=>eo(x),spring,snap:mgm,lin:x=>cl(x),accel:x=>Math.pow(cl(x),2.4),back:x=>{x=cl(x);const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}};
 const ENTER={left:[-200,0],right:[200,0],up:[0,150],down:[0,-150],drop:[0,-340]};
@@ -315,7 +319,7 @@ function morph(slide,data,kit){
       else if((k==='v'||k==='frac')&&typeof Z==='number'&&typeof A==='number'&&A!==Z){const vd=to.vdur||mv;o[k]=valCurve(to.vease,A,Z,seg(t,t0,t0+vd),to.vsteps)}
       else if(NUMK.includes(k)&&typeof Z==='number'&&typeof A==='number')o[k]=lerp(A,Z,p);
       else if(k==='vals'&&Array.isArray(Z)){o[k]=Z.map((z,j)=>lerp(A&&A[j]!=null?A[j]:z,z,p))}
-      else o[k]=p<.5&&A!==undefined?A:Z}
+      else o[k]=hold(k,A,Z,p,r)}
     if(e._pp&&o.u!=null){const q=pointAt(e._pp,o.u);if(e.type==='box'){o.x=q[0]-(o.w||0)/2;o.y=q[1]-(o.h||0)/2}else{o.x=q[0];o.y=q[1]}}
     const fp=b?fval(e,b-1):1,fc=fval(e,b);o.a=(o.a||0)*lerp(fp,fc,eio(seg(t,st[b],st[b]+.5)));
     o._p=p;o._r=r;o._new=fresh;o._from=from;o._sc=1;o._rise=0;o._bump=0;o._pulse=0;
@@ -442,10 +446,10 @@ function solid(slide,data,kit){
       if((b.hide||[]).includes(e.id))cur=Object.assign({},cur,{a:0});
       e.S.push(Object.assign({},cur));e.D.push(d)})});
   const stateAt=(e,t)=>{const b=bAt(t);const to=e.S[b];let from=b?e.S[b-1]:Object.assign({},e.S[0],{a:0});if(from.a===0)from=Object.assign({},to,{a:0});
-    const p=eio(seg(t,st[b]+e.D[b],st[b]+e.D[b]+mv));const o={};for(const k in to){const A=from[k],Z=to[k];
+    const r=seg(t,st[b]+e.D[b],st[b]+e.D[b]+mv),p=eio(r);const o={};for(const k in to){const A=from[k],Z=to[k];
       if(NUM3.includes(k)&&typeof Z==='number'&&typeof A==='number')o[k]=lerp(A,Z,p);
       else if(k==='vals'&&Array.isArray(Z))o[k]=Z.map((z,j)=>lerp(A&&A[j]!=null?A[j]:z,z,p));
-      else o[k]=p<.5&&A!==undefined?A:Z}return o};
+      else o[k]=hold(k,A,Z,p,r)}return o};
   const proj=(c,x,y,z)=>{x-=c.cx;y-=c.cy;z-=c.cz;const ya=c.yaw*Math.PI/180,pa=c.pitch*Math.PI/180;
     const X=x*Math.cos(ya)+z*Math.sin(ya);let Z=-x*Math.sin(ya)+z*Math.cos(ya);const Y=y*Math.cos(pa)-Z*Math.sin(pa);Z=y*Math.sin(pa)+Z*Math.cos(pa);
     const s=c.f/Math.max(1,c.f+Z)*c.zoom;return[c.ox+X*s,c.oy+Y*s,Z]};
@@ -509,7 +513,7 @@ function canvas(slide,data,kit){
       if(k==='v'&&typeof A==='number'&&typeof Z==='number'&&A!==Z)o.v=lerp(A,Z,e5(seg(t,t0+(fresh?.3:0),t0+(fresh?.3:0)+(to.vdur||1))));
       else if(NK.includes(k)&&typeof Z==='number'&&typeof A==='number')o[k]=lerp(A,Z,p);
       else if(k==='bars'&&Array.isArray(Z))o.bars=Z.map((z,j)=>lerp(A&&A[j]!=null?A[j]:z,z,p));
-      else{o[k]=p<.5&&A!==undefined?A:Z;if(k==='sub'&&A!==undefined&&A!==Z&&r>0&&r<1)o._blur=Math.sin(Math.PI*p)}}
+      else{o[k]=hold(k,A,Z,p,r);if(k==='sub'&&A!==undefined&&A!==Z&&r>0&&r<1)o._blur=Math.sin(Math.PI*p)}}
     o._sc=1;o._bump=0;if(fresh){o.a=to.a*cl(r*3.2);o._sc=lerp(.8,1,spring(r))}else if(to.a===0&&from.a>0)o._sc=lerp(1,.92,p);
     if(typeof to.v==='number'&&typeof from.v==='number'&&from.v!==to.v){const vd=(fresh?.3:0)+(to.vdur||1);o._bump=Math.sin(Math.PI*seg(t,t0+vd-.05,t0+vd+.36))}
     if(B[b].click===e.id)o._sc*=press(t,st[b]+clk(B[b])-.04);
