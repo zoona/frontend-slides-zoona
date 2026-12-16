@@ -8,7 +8,7 @@ description: HTML 발표자료를 처음부터 만드는 스킬 — 고정 16:9 
 제로 디펜던시로 애니메이션이 풍부한 **단일 HTML 발표자료**를 만드는 스킬. 브라우저에서 그대로 열리며 빌드 도구가 필요 없다. 세 축으로 구성된다:
 
 1. **고정 16:9 스테이지 엔진** — `viewport-base.css` (스케일 스테이지 + 부트스트랩 스크립트)
-2. **테마** — 색 테마 라이브러리(`pitch-*` 8종, 기본 테마 `pitch-forest`)를 파싱해 라이브 테마 스위처로 (단축키·즐겨찾기·도움말 포함)
+2. **테마** — 색 테마 라이브러리(`pitch-*` 10종, 기본 테마 `pitch-forest`)를 파싱해 라이브 테마 스위처로 (단축키·즐겨찾기·도움말 포함)
 3. **Refinement Mode** — 배치 편집 프로토콜 (요청 1회 = 변경 리스트 전체 처리)
 
 ## 덱 종류 둘
@@ -185,6 +185,8 @@ ls ~/.claude/skills/zoona-slides/design-systems/*.md 2>/dev/null | grep -vi read
 | `pitch-midnight` | 어두움 | 짙은 남색 바탕, 청록과 하늘색 |
 | `pitch-violet` | 어두움 | 남보라 바탕, 밝은 보라 |
 | `pitch-ember` | 어두움 | 검정 바탕, 주황 |
+| `pitch-zoona` | 밝음 | 회청 바탕, 주홍 (zoona.com 배색) |
+| `pitch-zoona-night` | 어두움 | 짙은 남회 바탕, 주황 (zoona.com 어두운 화면) |
 
 ### Step 2.0: 기본 테마 프리뷰 3장
 
@@ -288,7 +290,7 @@ Phase 1 콘텐츠 + Phase 2 스타일로 풀 덱 생성. 이미지가 없으면 
 | [scripts/inline-motion.py](scripts/inline-motion.py) · [scripts/motion-capture.sh](scripts/motion-capture.sh) | 단일 HTML 묶기 · 멈춤 지점 검사, PNG, PDF, 영상 출력 | 움직임 장면 덱 |
 | [scripts/add-design-system.sh](scripts/add-design-system.sh) | getdesign.md 카탈로그에서 디자인시스템 받기 (`--list`/`--all`/`<brand>`/`--force`) | 라이브러리에 없는 브랜드가 필요할 때 |
 | [scripts/gen-themes.py](scripts/gen-themes.py) | 라이브러리 → 덱에 `.theme-*` CSS + `<option>` 자동 주입 (마커 사이) | 멀티테마 스위처 덱 생성 |
-| [design-systems/](design-systems/) | 테마 라이브러리 — 색 테마 `pitch-*` 8종, 기본 테마 `pitch-forest` | Phase 2 |
+| [design-systems/](design-systems/) | 테마 라이브러리 — 색 테마 `pitch-*` 10종, 기본 테마 `pitch-forest` | Phase 2 |
 | [examples/](examples/) | 데모 덱(테마 스위처 + 단축키 + 즐겨찾기) | 참고 |
 | [html-template.md](html-template.md) | HTML 아키텍처·JS 기능 레퍼런스 | Phase 3 참고 |
 | [STYLE_PRESETS.md](STYLE_PRESETS.md) · [animation-patterns.md](animation-patterns.md) | 프리셋·애니메이션 레퍼런스 | 필요 시 |
