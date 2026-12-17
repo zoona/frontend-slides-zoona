@@ -26,7 +26,7 @@ DS_DIR = os.environ.get("DESIGN_SYSTEMS_DIR") or (
     _bundled if os.path.isdir(_bundled) else os.path.expanduser("~/.claude/design-systems"))
 
 # --default 를 안 주면 이 순서로 처음 있는 테마가 기본(첫 화면)
-PREFERRED_DEFAULT = ['pitch-forest']
+PREFERRED_DEFAULT = ['pitch-zoona']
 
 HEX = re.compile(r'^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$')
 
